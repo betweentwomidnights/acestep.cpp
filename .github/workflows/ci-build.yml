@@ -89,7 +89,7 @@ jobs:
   cuda-compile:
     name: CUDA 12.6 compile
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 60
     container:
       image: nvidia/cuda:12.6.3-devel-ubuntu24.04
     env:
