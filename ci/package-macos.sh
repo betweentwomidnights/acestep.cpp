@@ -112,18 +112,18 @@ done
 # Merge each dylib's soname once. Metal is arm64-only; Intel has the CPU backend.
 while IFS= read -r arm; do
   name="$(basename "$arm")"
-  if ! [[ "$name" =~ ^libggml[-a-z]*\.0\.dylib$ ]]; then continue; fi
+  if ! [[ "$name" =~ ^libggml[-a-z]*\.[0-9]+\.dylib$ ]]; then continue; fi
   x86="$(find -L "$BUILD_PATH/x86_64" -type f -name "$name" -print -quit)"
   if [ -n "$x86" ]; then
     lipo -create "$arm" "$x86" -output "$STAGE/$name"
-  elif [ "$name" = libggml-metal.0.dylib ]; then
+  elif [[ "$name" =~ ^libggml-metal\.[0-9]+\.dylib$ ]]; then
     cp "$arm" "$STAGE/$name"
   else
     fail "no Intel counterpart for $name"
   fi
   BINARIES+=("$name")
 done < <(find -L "$BUILD_PATH/arm64" -type f -name '*.dylib')
-[ -f "$STAGE/libggml.0.dylib" ] || fail "no libggml.0.dylib staged"
+compgen -G "$STAGE/libggml.[0-9]*.dylib" >/dev/null || fail "no libggml dylib staged"
 # Rewrite all non-system imports to the flat package before codesigning.
 for name in "${BINARIES[@]}"; do
   file="$STAGE/$name"
