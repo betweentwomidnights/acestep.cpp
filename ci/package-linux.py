@@ -127,6 +127,16 @@ def is_elf(path):
         return stream.read(4) == b"\x7fELF"
 
 
+def check_build_paths(directory):
+    # CMakeLists.txt maps them away; a build machine's home folder can name its owner.
+    folders = [os.fsencode(folder) + b"/" for folder in (ROOT, Path.home())]
+    for path in directory.rglob("*"):
+        if path.is_file():
+            content = path.read_bytes()
+            if any(folder in content for folder in folders):
+                raise ValueError(f"{path.name} contains this machine's folder paths")
+
+
 def sha256(path):
     digest = hashlib.sha256()
     with path.open("rb") as stream:
@@ -293,6 +303,7 @@ def main():
             unpack(archives["core"], extracted)
             if backend:
                 unpack(archives[backend], extracted)
+            check_build_paths(extracted)
             check_loader_paths(extracted)
             command = [sys.executable, ROOT / "ci/check-linux-package.py", extracted, args.version,
                        "--expect-platform", platform_key]

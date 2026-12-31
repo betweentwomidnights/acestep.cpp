@@ -74,6 +74,14 @@ endif()
 if(NOT DEFINED GGML_CUDA_GRAPHS)
     set(GGML_CUDA_GRAPHS_DEFAULT ON)
 endif()
+# ggml's asserts put __FILE__ in the binary: a path from the repository's root, not from the build machine's home folder.
+# MSVC has no documented option for this.
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR AND NOT MSVC)
+    foreach(_language C CXX OBJC OBJCXX)
+        add_compile_options("$<$<COMPILE_LANGUAGE:${_language}>:-ffile-prefix-map=${CMAKE_CURRENT_SOURCE_DIR}/=>")
+    endforeach()
+    add_compile_options("$<$<COMPILE_LANGUAGE:CUDA>:-Xcompiler=-ffile-prefix-map=${CMAKE_CURRENT_SOURCE_DIR}/=>")
+endif()
 add_subdirectory(ggml)
 
 # Cache tensors must not cross incompatible numerical build configurations.
